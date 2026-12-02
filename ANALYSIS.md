@@ -46,7 +46,7 @@ All times are local (Europe/Stockholm) ISO strings unless noted.
 | Source | Use it for | Notes |
 |---|---|---|
 | `data/static/YYYY-MM-DD_jlt.zip` | Schedule: `routes.txt`, `trips.txt`, `stop_times.txt`, `stops.txt`, `calendar_dates.txt`, `shapes.txt` | Use the zip from the same day as the data. `stop_times` times can exceed 24:00:00. |
-| `data/vehicle_positions_121.csv` | **Ground truth**: where each 121 bus was, about every 15 s in 06:30–10:00 and every 10 min otherwise (every 30 s / 5 min before Dec 2026) | `vehicle_time` is when the GPS fix was taken. Use it, not `fetched_at`. The same fix can repeat across polls, so de-duplicate on (vehicle_id, vehicle_time). |
+| `data/vehicle_positions_121.csv` | **Ground truth**: where each 121 bus was, about every 15 s in 06:30–10:00 only (every 30 s, plus every 5 min outside the window, before Dec 2026) | `vehicle_time` is when the GPS fix was taken. Use it, not `fetched_at`. The same fix can repeat across polls, so de-duplicate on (vehicle_id, vehicle_time). |
 | `data/trip_updates_121.csv` | JLT's predictions: one row per (poll, trip, stop) | `arrival_time` is the predicted (or, for passed stops, often the actual) time. `arrival_delay_s` may be empty when only a time is given. |
 | `data/departures_knektaparken.jsonl` | What the public departure board said, every minute | `realtime`, `delay`, `is_realtime` per departure. `realtime == scheduled` when `is_realtime` is false. |
 | `data/trips_121.jsonl` | Realtime API's stop-by-stop view of each 121 trip | A second copy of JLT's predictions, useful for cross-checking |

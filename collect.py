@@ -72,13 +72,13 @@ LINE = os.environ.get("LINE", "121")
 STOP_NAME = os.environ.get("STOP_NAME", "Knektaparken")
 AREA_ID = os.environ.get("AREA_ID")  # set to skip the stop lookup
 
-# "Busy window": poll often. Outside it: poll rarely, to save quota.
+# "Busy window": the only time live data is polled. Outside it nothing is
+# fetched except the daily timetable, to save quota.
 BUSY_START = os.environ.get("BUSY_START", "06:30")
 BUSY_END = os.environ.get("BUSY_END", "10:00")
 # TripUpdates is rebuilt about every 15 s, so polling faster than that mostly
-# re-downloads the same feed. Quiet-time data isn't analysed, so it's sparse.
+# re-downloads the same feed.
 GTFS_RT_BUSY_SECONDS = int(os.environ.get("GTFS_RT_BUSY_SECONDS", "15"))
-GTFS_RT_QUIET_SECONDS = int(os.environ.get("GTFS_RT_QUIET_SECONDS", "600"))
 REALTIME_API_SECONDS = int(os.environ.get("REALTIME_API_SECONDS", "60"))
 # The Realtime API (departures/trips) is only polled in the busy window.
 
@@ -532,7 +532,6 @@ class Collector:
     # ---- main loop ----
     def run(self, once: bool = False) -> None:
         next_rt = next_api = 0.0
-        was_busy = False
         stop = {"flag": False}
         signal.signal(signal.SIGINT, lambda *_: stop.update(flag=True))
         signal.signal(signal.SIGTERM, lambda *_: stop.update(flag=True))
@@ -542,16 +541,9 @@ class Collector:
             busy = in_busy_window(t)
             try:
                 self.ensure_static()
-                # Poll at once when the busy window opens, instead of waiting
-                # out the rest of a long quiet interval.
-                window_opened = busy and not was_busy
-                was_busy = busy
-                if window_opened or time.monotonic() >= next_rt:
-                    interval = (
-                        GTFS_RT_BUSY_SECONDS if busy else GTFS_RT_QUIET_SECONDS
-                    )
+                if (busy or once) and time.monotonic() >= next_rt:
                     # Schedule first, so an error can't cause a tight retry.
-                    next_rt = time.monotonic() + interval
+                    next_rt = time.monotonic() + GTFS_RT_BUSY_SECONDS
                     self.poll_gtfs_rt()
                 if (busy or once) and time.monotonic() >= next_api:
                     next_api = time.monotonic() + REALTIME_API_SECONDS
