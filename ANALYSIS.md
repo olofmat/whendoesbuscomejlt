@@ -46,7 +46,7 @@ All times are local (Europe/Stockholm) ISO strings unless noted.
 | Source | Use it for | Notes |
 |---|---|---|
 | `data/static/YYYY-MM-DD_jlt.zip` | Schedule: `routes.txt`, `trips.txt`, `stop_times.txt`, `stops.txt`, `calendar_dates.txt`, `shapes.txt` | Use the zip from the same day as the data. `stop_times` times can exceed 24:00:00. |
-| `data/vehicle_positions_121.csv` | **Ground truth**: where each 121 bus was, about every 15 s in 06:30–10:00 only (every 30 s, plus every 5 min outside the window, before Dec 2026) | `vehicle_time` is when the GPS fix was taken. Use it, not `fetched_at`. The same fix can repeat across polls, so de-duplicate on (vehicle_id, vehicle_time). |
+| `data/vehicle_positions_121.csv` | **Ground truth**: where each 121 bus was, about every 15 s in 06:30–08:30 only (before Dec 2026: every 30 s in 06:30–10:00, plus every 5 min outside it) | `vehicle_time` is when the GPS fix was taken. Use it, not `fetched_at`. The same fix can repeat across polls, so de-duplicate on (vehicle_id, vehicle_time). |
 | `data/trip_updates_121.csv` | JLT's predictions: one row per (poll, trip, stop) | `arrival_time` is the predicted (or, for passed stops, often the actual) time. `arrival_delay_s` may be empty when only a time is given. |
 | `data/departures_knektaparken.jsonl` | What the public departure board said, every minute | `realtime`, `delay`, `is_realtime` per departure. `realtime == scheduled` when `is_realtime` is false. |
 | `data/trips_121.jsonl` | Realtime API's stop-by-stop view of each 121 trip | A second copy of JLT's predictions, useful for cross-checking |
@@ -68,7 +68,7 @@ for e in msg.entity:
 
 ## Quick check after the first morning (do this first)
 
-Run this on day 1, e.g. at lunch after the first 06:30–10:00 window, while the
+Run this on day 1, e.g. at lunch after the first morning window, while the
 collector keeps running. It should take about 15 minutes. The point is to
 find problems in what we collect **now**, not after 5 days.
 
@@ -87,9 +87,9 @@ Answer these, each with a ✅ / ⚠️ / ❌ and one line of evidence:
 1. **Collector health.** Is it still running (recent lines in
    `data/collect.log`)? Count ERROR/WARNING lines, and check for HTTP 401/403/429.
 2. **Snapshot coverage.** In `data/raw/<today>/`, list snapshots per hour and
-   the largest gap between consecutive snapshots in 06:30–10:00. Expect about
-   one every 15 s (30 s before Dec 2026). Flag gaps over 2 min. Total size of
-   `data/` so far, and projected size for 5 days.
+   the largest gap between consecutive snapshots in the busy window. Expect
+   about one every 15 s (30 s before Dec 2026). Flag gaps over 2 min. Total
+   size of `data/` so far, and projected size for 5 days.
 3. **Static timetable.** Does `data/static/<today>_jlt.zip` exist, and does the
    log say line 121 has more than 0 routes and trips?
 4. **Right stop.** In `data/stop_lookup.json`, is the chosen group the

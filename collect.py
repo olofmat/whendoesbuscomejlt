@@ -75,7 +75,7 @@ AREA_ID = os.environ.get("AREA_ID")  # set to skip the stop lookup
 # "Busy window": the only time live data is polled. Outside it nothing is
 # fetched except the daily timetable, to save quota.
 BUSY_START = os.environ.get("BUSY_START", "06:30")
-BUSY_END = os.environ.get("BUSY_END", "10:00")
+BUSY_END = os.environ.get("BUSY_END", "08:30")
 # TripUpdates is rebuilt about every 15 s, so polling faster than that mostly
 # re-downloads the same feed.
 GTFS_RT_BUSY_SECONDS = int(os.environ.get("GTFS_RT_BUSY_SECONDS", "15"))

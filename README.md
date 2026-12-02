@@ -56,13 +56,12 @@ need more, click **Upgrade quota** next to the key. That's free too and takes
 | GTFS Regional Static | 10 | **50** |
 | Trafiklab Realtime APIs | 25 | 100,000 |
 
-The default settings use about **1,700 live-feed calls a day** (2 feeds every
-15 s, only in the busy window), **1 timetable download a day**, and roughly
-**1,000 Realtime API calls a day**. That's about 8 live-feed calls a minute,
-but the 30,000 a month on Bronze lasts only about **17 days**. To run every
-day, upgrade the GTFS Regional Realtime key to Silver (free), or set
-`GTFS_RT_BUSY_SECONDS=30` to halve it. Nothing is polled outside the busy
-window except the daily timetable.
+The default settings use about **960 live-feed calls a day** (2 feeds every
+15 s, only in the 06:30–08:30 busy window), **1 timetable download a day**, and
+a few hundred **Realtime API calls a day**. That's about 8 live-feed calls a
+minute and under 30,000 a month, so Bronze is enough to run every day. If you
+widen the window, upgrade the GTFS Regional Realtime key to Silver (free).
+Nothing is polled outside the busy window except the daily timetable.
 
 Polling faster than 15 s gains little: TripUpdates is rebuilt about every 15 s,
 and the Realtime API is cached for 60 s.
@@ -142,7 +141,7 @@ nohup uv run collect.py > /dev/null 2>&1 &
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `BUSY_START` / `BUSY_END` | `06:30` / `10:00` | The "busy window" around your morning trip |
+| `BUSY_START` / `BUSY_END` | `06:30` / `08:30` | The "busy window" around your morning trip |
 | `GTFS_RT_BUSY_SECONDS` | 15 | Live feeds in the busy window (not polled outside it) |
 | `REALTIME_API_SECONDS` | 60 | Departure board + trips (busy window only) |
 | `LINE` / `STOP_NAME` | `121` / `Knektaparken` | What to filter on |
