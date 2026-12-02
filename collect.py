@@ -75,8 +75,10 @@ AREA_ID = os.environ.get("AREA_ID")  # set to skip the stop lookup
 # "Busy window": poll often. Outside it: poll rarely, to save quota.
 BUSY_START = os.environ.get("BUSY_START", "06:30")
 BUSY_END = os.environ.get("BUSY_END", "10:00")
-GTFS_RT_BUSY_SECONDS = int(os.environ.get("GTFS_RT_BUSY_SECONDS", "30"))
-GTFS_RT_QUIET_SECONDS = int(os.environ.get("GTFS_RT_QUIET_SECONDS", "300"))
+# TripUpdates is rebuilt about every 15 s, so polling faster than that mostly
+# re-downloads the same feed. Quiet-time data isn't analysed, so it's sparse.
+GTFS_RT_BUSY_SECONDS = int(os.environ.get("GTFS_RT_BUSY_SECONDS", "15"))
+GTFS_RT_QUIET_SECONDS = int(os.environ.get("GTFS_RT_QUIET_SECONDS", "600"))
 REALTIME_API_SECONDS = int(os.environ.get("REALTIME_API_SECONDS", "60"))
 # The Realtime API (departures/trips) is only polled in the busy window.
 
