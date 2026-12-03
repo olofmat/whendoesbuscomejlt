@@ -1,9 +1,11 @@
-# Bus 121 data collector (Jönköping / JLT)
+# buswatch: bus 121 at Knektaparken (Jönköping / JLT)
 
-This collects a few days of raw data about JLT bus 121 so we can work out
-when the 07:30 bus from Knektaparken *really* arrives. JLT's own predictions
-are unreliable, so the script saves the raw material (GPS positions, the
-timetable and JLT's predictions) instead of a single predicted time.
+`buswatch.py` watches JLT bus 121 on weekday mornings and sends a live phone
+notification with when the 07:30 will *really* reach Knektaparken. JLT's own
+predictions are unreliable, so it uses the bus's GPS position instead. It
+also keeps collecting the raw data (GPS positions, the timetable and JLT's
+predictions) so the estimates get better over time. Terms like *Stand*,
+*Departure* and *main trip* are defined in [GLOSSARY.md](GLOSSARY.md).
 
 All data comes from **Trafiklab** (run by Samtrafiken) and is **free**.
 
@@ -34,7 +36,7 @@ Each API in the project gets its own key, so one key won't work for another API
    - GTFS Regional Realtime
    - Trafiklab Realtime APIs
 4. **Copy the keys into `.env`.** Copy `.env.example` to `.env` (next to
-   `collect.py`) and paste each key after the matching name:
+   `buswatch.py`) and paste each key after the matching name:
 
    ```
    GTFS_STATIC_KEY=key-from-GTFS-Regional-Static
@@ -57,11 +59,11 @@ need more, click **Upgrade quota** next to the key. That's free too and takes
 | Trafiklab Realtime APIs | 25 | 100,000 |
 
 The default settings use about **960 live-feed calls a day** (2 feeds every
-15 s, only in the 06:30–08:30 busy window), **1 timetable download a day**, and
+15 s, only in the 06:30–08:30 window), **1 timetable download a day**, and
 a few hundred **Realtime API calls a day**. That's about 8 live-feed calls a
 minute and under 30,000 a month, so Bronze is enough to run every day. If you
-widen the window, upgrade the GTFS Regional Realtime key to Silver (free).
-Nothing is polled outside the busy window except the daily timetable.
+poll more often, upgrade the GTFS Regional Realtime key to Silver (free).
+Nothing is polled outside the window except the daily timetable.
 
 Polling faster than 15 s gains little: TripUpdates is rebuilt about every 15 s,
 and the Realtime API is cached for 60 s.
@@ -118,8 +120,8 @@ uv fetches Python 3.10+ and the dependencies by itself (from `pyproject.toml` / 
 git clone https://github.com/olofmat/whendoesbuscomejlt.git
 cd whendoesbuscomejlt
 uv sync                      # create .venv and install dependencies
-uv run collect.py --once     # quick test: one round, then exit
-uv run collect.py            # run for real; Ctrl-C to stop
+uv run buswatch.py --once    # quick test: one round, then exit
+uv run buswatch.py           # run for real; Ctrl-C to stop
 ```
 
 `--once` should log a line like `VehiclePositions: 180 vehicles, 3 on line 121`.
@@ -134,16 +136,28 @@ stop and restart: everything is appended, nothing is overwritten.
 To keep it running after you close the terminal (macOS/Linux):
 
 ```bash
-nohup uv run collect.py > /dev/null 2>&1 &
+nohup uv run buswatch.py > /dev/null 2>&1 &
 ```
 
-### Polling schedule (change in `.env` if you like)
+### Options
+
+| Option | Meaning |
+|---|---|
+| `--time HHMM` | Main trip: the 121 (towards Gränna) whose time at Knektaparken is closest to this. Default `0730`. Lasts until you restart. |
+| `--silent` | Only collect, no notifications |
+| `--once` | One round of everything, then exit (for testing) |
+
+Live data is polled from 1 h before to 1 h after the main trip's scheduled
+time at Knektaparken: 06:30–08:30 for the 07:30. With `--time` the window
+moves with it.
+
+### Settings (change in `.env` if you like)
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `BUSY_START` / `BUSY_END` | `06:30` / `08:30` | The "busy window" around your morning trip |
-| `GTFS_RT_BUSY_SECONDS` | 15 | Live feeds in the busy window (not polled outside it) |
-| `REALTIME_API_SECONDS` | 60 | Departure board + trips (busy window only) |
+| `NTFY_TOPIC` | (none) | ntfy topic for notifications, see section 5 |
+| `GTFS_RT_BUSY_SECONDS` | 15 | Live feeds in the window (not polled outside it) |
+| `REALTIME_API_SECONDS` | 60 | Departure board + trips (window only) |
 | `LINE` / `STOP_NAME` | `121` / `Knektaparken` | What to filter on |
 | `AREA_ID` | (looked up) | Set this if the stop lookup picks the wrong Knektaparken |
 
@@ -159,10 +173,13 @@ Everything goes into `data/`:
 | `raw/DATE/HOUR/vp_*.pb.gz`, `tu_*.pb.gz` | **Every** live snapshot for all of JLT, untouched (~100–150 MB/day) |
 | `vehicle_positions_121.csv` | Line 121 only: time, vehicle, trip, lat/lon, speed, current stop |
 | `trip_updates_121.csv` | Line 121 only: JLT's predicted time and delay for each stop, each poll |
-| `departures_knektaparken.jsonl` | Departure board every minute in the busy window |
+| `departures_knektaparken.jsonl` | Departure board every minute in the window |
 | `trips_121.jsonl` | Full stop-by-stop data for each 121 trip seen at Knektaparken |
 | `stop_lookup.json` | Which stops matched "Knektaparken" (check it's the right one) |
 | `collect.log` | What happened, including any errors |
+| `notifications.jsonl` | Every notification sent: time, text, priority |
+| `incidents.jsonl` | Every problem (no GPS, stale feed, bus not departed), also with `--silent` |
+| `schedule_121.json` | Cache of each day's 121 timetable, used for the history |
 
 After ~5 days, share the `data/` folder (or at least the CSV/JSONL files and
 one `static/*.zip`) and we'll analyse it. We'll compare JLT's predictions with
@@ -173,3 +190,29 @@ Data licence: GTFS Regional is CC0. The Realtime APIs are CC-BY 4.0
 (credit Trafiklab.se).
 
 For analysing the collected data, see [ANALYSIS.md](ANALYSIS.md).
+
+---
+
+## 5. Notifications on your phone (ntfy)
+
+1. Install **ntfy** on the phone (Google Play or F-Droid).
+2. Tap **+**, enter the `NTFY_TOPIC` from `.env` and keep the server
+   `ntfy.sh`. Anyone who knows the topic can read it, so keep it secret.
+3. Start `uv run buswatch.py`. It sends a "buswatch started" message right
+   away, so you can check the phone gets it.
+
+On weekdays (Monday to Friday) you then get:
+
+| When | What | Sound |
+|---|---|---|
+| The main trip's bus logs on (about 10 min before it leaves) | Live notification: `At the Stand, not departed · Knektaparken ≈07:34 (07:33–07:37)` | Silent |
+| **Departure** (the bus has moved 60 m from the Stand) | `Departed 07:26:54 · Knektaparken ≈07:33 (07:32–07:34)` | **Vibrates once** |
+| Until Arrival | The same notification, updated with the latest estimate | Silent |
+| Arrival | `Arrived Knektaparken 07:32:32` | Silent |
+| The next trip (the 121 after the main one) | Its own live notification | Always silent |
+| Something is wrong | A separate problem message: no GPS for the bus 2 min after it should have left, live feed not updating for 2 min, or not departed 10 min after its scheduled departure | Vibrates for the main trip |
+
+The time in brackets is the range seen on earlier mornings. Estimates are
+learnt from the collected data each morning; a trip with less than 2 days of
+history uses built-in numbers and says "(no history, rough)". Notifications
+follow the phone's silent and Do Not Disturb settings.

@@ -87,7 +87,7 @@ Answer these, each with a ✅ / ⚠️ / ❌ and one line of evidence:
 1. **Collector health.** Is it still running (recent lines in
    `data/collect.log`)? Count ERROR/WARNING lines, and check for HTTP 401/403/429.
 2. **Snapshot coverage.** In `data/raw/<today>/`, list snapshots per hour and
-   the largest gap between consecutive snapshots in the busy window. Expect
+   the largest gap between consecutive snapshots in the polling window. Expect
    about one every 15 s (30 s before Dec 2026). Flag gaps over 2 min. Total
    size of `data/` so far, and projected size for 5 days.
 3. **Static timetable.** Does `data/static/<today>_jlt.zip` exist, and does the
@@ -117,10 +117,10 @@ Answer these, each with a ✅ / ⚠️ / ❌ and one line of evidence:
     a horizontal line at the actual arrival.
 
 End `CHECK_DAY1.md` with **"Fix before the next morning"**: concrete changes to
-`collect.py` or settings, if any. Examples: line filter missing trips, wrong
+`buswatch.py` or settings, if any. Examples: line filter missing trips, wrong
 stop, window too short, gaps, or disk use too high. If a change is clearly
-needed and small, make it in `collect.py`, run `uv run ruff format`, test with
-`uv run collect.py --once --out /tmp/bus121-test` (never the real `data/`), and
+needed and small, make it in `buswatch.py`, run `uv run ruff format`, test with
+`uv run buswatch.py --once --silent --out /tmp/bus121-test` (never the real `data/`), and
 commit it. Olof then restarts the collector with `git pull` in the evening.
 Otherwise write "Nothing to fix".
 
